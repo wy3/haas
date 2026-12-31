@@ -15,17 +15,17 @@
 - **结论**：代码与镜像就绪，待烧录验证。
 - **下一步**：烧录（新 RTOS 到当前 backup 分区，littlefs 到 0xB32000），验证：首次配对 → PAIR OK + encrypt 0x01 + bt/keys 保存；Windows 删除设备后不手动清 KV 直接重配 → 应成功；重启 → 用已存 LTK 自动加密重连。
 
-### 15:30 仓库整理完成（待提交确认）
-- **阶段**：实现中（仓库部分完成）
+### 15:30 仓库整理完成并已推送
+- **阶段**：已完成（仓库部分）
 - **做了什么**：
-  1. 建立 `features/blehid/` 功能集：`app/`（app.js/app.json 权威副本，从 prebuild 同步）、`patches/`（6 个按模块拆分的补丁 + `BASELINE.md`：基线 a99f2070、应用命令、构建/烧录说明）、`docs/`（设计/进度/标准 bond 方案三份文档）、`README.md`。
-  2. `tools/` 归位通用脚本（ymodem.py、flash_program*.py、serial_term.py）；`burn/` 保留为运行时目录并加入 `.gitignore`（临时脚本 sys.path 引用 `F:\work-data\haas\burn`，原位置不动）。
-  3. 顶层 58 个散落调试日志归档到 `logs/archive/`（不入库）；清理 6 个 `.bak` 临时文件。
-  4. 顶层 `.gitignore`：排除上游检出（haas-js、haas1000-demo）、工具链/备份/固件大目录、logs、构建产物；保留 `.vscode/settings.json` 与 `tasks.json`。
-  5. 顶层 `README.md`：目录结构、功能集列表、SDK fork 维护方式（origin=wy3 fork / upstream=alibaba）、构建烧录入口、插件补丁注意事项。
-  6. `git init` 顶层仓库并 `git add -A`，最终暂存 27 个文件；补丁内容扫描无 token/secret/password 敏感信息。
-- **结论**：仓库结构与版本化内容就绪，尚未创建提交（等用户确认提交消息）。
-- **下一步**：用户确认提交消息后创建首个提交；之后可选：`haas-js` remote 改 fork 模式 + `feature/blehid` 分支提交推送；烧录验证标准 bond 策略。
+  1. 建立 `features/blehid/` 功能集：`app/`（app.js/app.json 权威副本）、`patches/`（6 个按模块拆分的补丁 + `BASELINE.md`）、`docs/`（设计/进度/标准 bond 方案）、`README.md`。
+  2. `tools/` 归位通用脚本；`burn/` 保留为运行时目录并加入 `.gitignore`。
+  3. 顶层 58 个散落调试日志归档到 `logs/archive/`；清理 6 个 `.bak`。
+  4. 顶层 `.gitignore`、`README.md` 就绪。
+  5. `git init` → remote `origin=https://github.com/wy3/haas.git`（用户创建的公开仓库）→ 分支按用户要求命名 `master` → 首个提交 `50eda07`（27 文件，3754 行，补丁扫描无敏感信息）→ `git push -u origin master` 成功。
+- **结论**：项目仓库已推送 https://github.com/wy3/haas （master），自研内容全部版本化。
+- **下一步**：`haas-js` remote 改 fork 模式（origin=wy3/AliOS-Things、upstream=alibaba）+ `feature/blehid` 分支提交推送（推送前再确认）；烧录验证标准 bond 策略。
+
 
 
 ### 15:14 方案确认：标准 bond 策略 + 功能集仓库整理
