@@ -14,7 +14,7 @@ F:\work-data\haas\
 ├── logs/                # 调试日志归档（不入库）
 ├── haas-js/             # AliOS-Things 检出（fork: wy3/AliOS-Things，基线 a99f2070）
 ├── haas1000-demo/       # 早期 C 固件参考（只读参考）
-├── firmware/            # 官方烧录工具
+├── firmware/            # 原厂 MicroPython 烧录工具备份（勿放新镜像）
 ├── haas-backup/         # 环境备份（插件 vsix、工具链 zip、驱动）
 ├── arm-toolchain/       # ARM GNU 工具链（链接 D:\arm-none-eabi-tc）
 └── _cp210x/             # CP210x 驱动
@@ -37,7 +37,8 @@ F:\work-data\haas\
 ## 构建 / 烧录
 
 - 编译：`haas-js/solutions/amp_demo` 下 `scons --board=haaseduk1`（工具链 `D:\arm-none-eabi-tc`）
-- 烧录：COM4 @ 1500000，重启窗口发 `w` 进 2ndboot CLI；**详细流程、分区地址、输入坑与验证步骤见 [docs/plans/2026-12-31-haas-flashing-guide.md](./docs/plans/2026-12-31-haas-flashing-guide.md)**
+- 烧录：COM4 @ 1500000，重启窗口发 `w` 进 2ndboot CLI；**详细流程、分区地址、输入坑、GUI 烧录工具与验证步骤见 [docs/plans/2026-12-31-haas-flashing-guide.md](./docs/plans/2026-12-31-haas-flashing-guide.md)**
+- 构建产物会自动同步到 GUI 烧录工具目录 `haas-js/hardware/chip/haas1000/release/write_flash_gui/ota_bin/`（`ota_rtos.bin` = AMP 固件，`littlefs.bin` = 含 `app.js` 的文件系统）；`firmware/` 是原厂 MicroPython 烧录工具备份，不要往里放新镜像
 - 环境细节与已知坑：[HaaS1000-烧录环境清单.md](./HaaS1000-烧录环境清单.md)
 
 ## 注意事项

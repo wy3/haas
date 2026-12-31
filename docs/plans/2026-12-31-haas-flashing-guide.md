@@ -76,7 +76,26 @@ print(y.send_file(r"...\amp_demo@haaseduk1.bin"))
 - 烧 littlefs 后：直接 `[2] System Reboot`
 - 成功标志：`Recv flash addr: 0x2a000 len:0x198754OK`
 
-### 4.4 启动验证
+### 4.4 用 GUI 烧录工具（write_flash_gui）替代 2ndboot 串口烧录
+
+HaaS1000 官方 GUI 工具目录：`haas-js\hardware\chip\haas1000\release\write_flash_gui\`（`haas1000_write_flash_main.exe`）。它按 `haas1000_dld_cfg.yaml` 的地址表烧写，**不需要手动输地址**，可绕开 2ndboot 吞字符的问题。
+
+镜像目录为工具目录下的 `ota_bin\`，本项目的构建脚本会把产物同步到这里（`write_flash_gui/ota_bin`、`write_flash_tool/ota_bin`、`release_bin` 三处 `littlefs.bin` 与 `ota_rtos.bin` 哈希一致）：
+
+| 文件 | 大小 | 来源 | 说明 |
+|---|---|---|---|
+| `ota_rtos.bin` | 1,674,132 字节 | `solutions/amp_demo/out/amp_demo@haaseduk1.bin` | 含 `security(2)` / `clearBond` / HID 的 AMP 固件，按 yaml 的 `RTOS` 项（`REMAP_SWITCH: true`）烧到当前 backup 分区 |
+| `littlefs.bin` | 4,907,008 字节 | `prebuild/data/` 经 `mklittlefs` 打包 | 含新版 `app.js` / `app.json`，按 `LITTLEFS` 项烧到 `0xB32000` |
+| `ota_rtos_ota.bin(.xz)` | 1,674,164 / 975,836 字节 | `release/build_bin.py` 由 `ota_rtos.bin` 派生 | 仅 OTA 升级用，与 `ota_rtos.bin` 同源（已确认含 `clearBond` 符号） |
+| 其余 `ota_boot1*.bin` / `ota_boot2a.bin` / `boot_info.bin` / `factory.bin` / `pub_otp.bin` | — | `prebuild/` 原厂 | 与 `prebuild` 哈希一致，未改动 |
+
+注意：
+
+- 顶层 `firmware\` 是**原厂 MicroPython 烧录工具备份**（2021 年镜像），不是本项目产物；不要把新 bin 放进 `firmware\ota_bin\`，否则无法用它回退原厂固件。
+- `ota_rtos.bin` 的 `RTOS` 项带 `REMAP_SWITCH`/`REMAP_BOTH_SWITCH`，GUI 会把它烧到当前**非运行**分区；烧完后在 GUI 里选择重启/切换，或串口进 2ndboot `[3] Show AB Boot` 确认运行分区。
+- `littlefs.bin` 是共享分区，GUI 烧写会直接覆盖 `0xB32000`；不要同时把 `littlefs.bin` 当 RTOS 镜像选错位置。
+- `productline_cfg.xml` 里的 `updatebtaddr` / `updatebleaddr` / `updatesn` 等产测项默认 `enable="1"`；若只是开发验证，烧写前确认这些项不会改写 BLE 地址/名称（本机 GUI 日志显示 17:19 SYNC SUCCESS / 17:20 BURN SUCCESS）。
+### 4.5 启动验证
 
 重启后串口应出现：
 

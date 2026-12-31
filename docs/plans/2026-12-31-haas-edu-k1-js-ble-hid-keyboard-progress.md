@@ -152,3 +152,13 @@
   - 配对成功后，Windows 的 HID 驱动会反复 connect → 立即 disconnect（reason 0x13 Remote User Terminated / 0x08 Connection Timeout），重连时设备端日志里**看不到 SMP/encrypt 命令**（没有 LE Start Encryption 0x2019）。
   - Windows 的 WinRT `get_characteristics_async` 对 0x1812 仍返回 status 3（AccessDenied，疑似 Windows GATT 缓存/配对态问题）；bleak 的 `c.services` 只列 1800/1801（也是缓存）。
   - 下一步排查方向：Windows 侧配对后 bond 失效/未持久化（`CONFIG_BT_SETTINGS` 默认在，`settings_kv` 用 `aos_kv`）、`ble_stack_setting_load` 是否加载了 LTK、或 Windows 的连接参数/安全要求（`ble_stack_security`）需要调整；也可尝试 Windows 解除配对后重新配对，或换手机验证。
+
+### 17:30 GUI 烧录工具目录核对与文档补充
+- **阶段**：验证准备
+- **做了什么**：核对三处镜像目录的 SHA-256：
+  - `littlefs.bin`（4,907,008 字节）在 `prebuild`、`release_bin`、`write_flash_tool/ota_bin`、`write_flash_gui/ota_bin` 哈希一致（`D731AEDF8B0DD991…`），镜像内已确认含 `kb.security(2)`、`clearBond`、`0319c103`，且与 `features/blehid/app/app.js` 一致。
+  - `ota_rtos.bin`（1,674,132 字节）在 `release_bin`、`write_flash_tool/ota_bin`、`write_flash_gui/ota_bin` 与 `solutions/amp_demo/out/amp_demo@haaseduk1.bin` 哈希一致（`0E2DFE94535C2A16…`），含 `clearBond` 等新符号；`ota_rtos_ota.bin` 为同源 OTA 派生。
+  - 其余 boot/factory 镜像与 `prebuild` 原厂一致，未改动。
+- **结论**：GUI 烧录工具 `haas-js/hardware/chip/haas1000/release/write_flash_gui/` 下的 `ota_bin/` 已是最新镜像，可直接用它烧 littlefs/RTOS，绕开 2ndboot 串口地址吞字符问题。顶层 `firmware/` 是原厂 MicroPython 备份（2021 镜像），不应放新 bin。
+- **文档**：`docs/plans/2026-12-31-haas-flashing-guide.md` 新增 4.4 GUI 烧录章节；`README.md` 更新烧录与 `firmware/` 说明。
+- **下一步**：等用户重刷/接上 COM4 后，用 GUI 烧 littlefs 到 `0xB32000`（如需要再烧 RTOS 到 backup 并切换），然后做标准 bond 验证（首次配对、删除重配、重启重连、KEY1 输入、LED）。
