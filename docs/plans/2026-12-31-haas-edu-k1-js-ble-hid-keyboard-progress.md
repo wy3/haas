@@ -162,3 +162,9 @@
 - **结论**：GUI 烧录工具 `haas-js/hardware/chip/haas1000/release/write_flash_gui/` 下的 `ota_bin/` 已是最新镜像，可直接用它烧 littlefs/RTOS，绕开 2ndboot 串口地址吞字符问题。顶层 `firmware/` 是原厂 MicroPython 备份（2021 镜像），不应放新 bin。
 - **文档**：`docs/plans/2026-12-31-haas-flashing-guide.md` 新增 4.4 GUI 烧录章节；`README.md` 更新烧录与 `firmware/` 说明。
 - **下一步**：等用户重刷/接上 COM4 后，用 GUI 烧 littlefs 到 `0xB32000`（如需要再烧 RTOS 到 backup 并切换），然后做标准 bond 验证（首次配对、删除重配、重启重连、KEY1 输入、LED）。
+
+### 17:32 提交记录
+- **阶段**：仓库同步
+- **做了什么**：将本轮文档改动（`README.md`、烧录说明 4.4 GUI 章节、进度日志）提交为 `2e245b8`（docs: 补充 GUI 烧录工具目录说明与镜像核对记录），并推送到 `origin/master`（https://github.com/wy3/haas）。
+- **结论**：`master` 分支最新提交 `2e245b8`；`haas-js`（fork `feature/blehid`）工作区仅剩烧录工具运行产生的 `productline_cfg.xml` 改动与未跟踪的 `.aos` 等，无源码改动，无需提交。
+- **下一步**：等板子接上 COM4 后用 GUI 烧录 littlefs/RTOS，再做标准 bond 实测。
