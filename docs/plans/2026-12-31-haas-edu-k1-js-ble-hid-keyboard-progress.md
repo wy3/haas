@@ -168,3 +168,9 @@
 - **做了什么**：将本轮文档改动（`README.md`、烧录说明 4.4 GUI 章节、进度日志）提交为 `2e245b8`（docs: 补充 GUI 烧录工具目录说明与镜像核对记录），并推送到 `origin/master`（https://github.com/wy3/haas）。
 - **结论**：`master` 分支最新提交 `2e245b8`；`haas-js`（fork `feature/blehid`）工作区仅剩烧录工具运行产生的 `productline_cfg.xml` 改动与未跟踪的 `.aos` 等，无源码改动，无需提交。
 - **下一步**：等板子接上 COM4 后用 GUI 烧录 littlefs/RTOS，再做标准 bond 实测。
+
+### 17:35 忽略本地备份 haas.rar
+- **阶段**：仓库同步
+- **做了什么**：按用户要求 `haas.rar`（约 4.96 GB 本地压缩备份）不提交，在 `.gitignore` 增加 `haas.rar` / `*.rar`；提交 `690d383` 并推送 `origin/master`。
+- **结论**：工作区仅剩 `features/blehid/app/app_flat.js`、`app_oneline.js` 两个未跟踪临时文件（均为 `app.js` 的单行/去空白变体，缺 `clearBond` 注释块，未被引用，待用户确认是否删除）。
+- **下一步**：等板子接上 COM4 后用 GUI 烧录 littlefs/RTOS，再做标准 bond 实测。
