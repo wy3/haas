@@ -1,0 +1,16 @@
+{
+  "haasStudio.pythonAdvanced": "enable",
+  "haasStudio.name": "src",
+  "haasStudio.hardware.board": "haaseduk1",
+  "haasStudio.appType": "python",
+  "haasStudio.solutionName": "helloworld",
+  "haasStudio.projectDir": "F:/work-data/haas",
+  "haasStudio.comPort": "COM4",
+  "haasStudio.hardware.baudrate": 1500000,
+  "python.analysis.diagnosticSeverityOverrides": {
+    "reportMissingImports": "none"
+  },
+  "haasStudio.pyProjectPaths": [
+    "f:/work-data/haas"
+  ]
+}

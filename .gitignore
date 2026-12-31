@@ -1,0 +1,40 @@
+# 上游检出 / 参考仓库（不纳入本仓库）
+haas-js/
+haas1000-demo/
+
+# 工具链与备份（大体积二进制）
+arm-toolchain/
+haas-backup/
+firmware/
+_cp210x/
+.utility/
+
+# 调试日志归档（不入库）
+logs/
+
+# 构建产物
+*.o
+*.bin.bak
+*.elf
+*.map
+out/
+*.d
+
+# 临时备份
+*.bak
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+
+# 系统文件
+Thumbs.db
+.DS_Store
+
+# 运行时烧录目录（原位置保留，版本化副本在 tools/）
+burn/

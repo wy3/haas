@@ -1,0 +1,77 @@
+diff --git a/components/amp/engine/quickjs_engine/addons/advanced/aiot/module_aiot_ntp.c b/components/amp/engine/quickjs_engine/addons/advanced/aiot/module_aiot_ntp.c
+index 10bf253d3..b55298867 100644
+--- a/components/amp/engine/quickjs_engine/addons/advanced/aiot/module_aiot_ntp.c
++++ b/components/amp/engine/quickjs_engine/addons/advanced/aiot/module_aiot_ntp.c
+@@ -168,7 +168,7 @@ int32_t aiot_amp_ntp_service(void *mqtt_handle, JSValue js_cb_ref)
+     ntp_params = amp_malloc(sizeof(aiot_ntp_notify_param_t));
+     if (!ntp_params) {
+         amp_error(MOD_STR, "alloc device_ntp_notify_param_t fail");
+-        return;
++        return -1;
+     }
+     memset(ntp_params, 0, sizeof(aiot_ntp_notify_param_t));
+ 
+diff --git a/components/drivers/peripheral/spi/src/spi_dev.c b/components/drivers/peripheral/spi/src/spi_dev.c
+index 0a0309133..a2cc26dcb 100644
+--- a/components/drivers/peripheral/spi/src/spi_dev.c
++++ b/components/drivers/peripheral/spi/src/spi_dev.c
+@@ -2,6 +2,7 @@
+  * Copyright (C) 2015-2021 Alibaba Group Holding Limited
+  */
+ 
++#include <drivers/mutex.h>
+ #include <poll.h>
+ 
+ #include <aos/hal/spi.h>
+diff --git a/components/drivers/peripheral/uart/src/uart_dev.c b/components/drivers/peripheral/uart/src/uart_dev.c
+index da699c79c..def5f242a 100644
+--- a/components/drivers/peripheral/uart/src/uart_dev.c
++++ b/components/drivers/peripheral/uart/src/uart_dev.c
+@@ -1,6 +1,7 @@
+ /*
+  * Copyright (C) 2015-2021 Alibaba Group Holding Limited
+  */
++#include <drivers/mutex.h>
+ #include <poll.h>
+ 
+ #include <aos/hal/uart.h>
+diff --git a/components/libc_stub/newlib_stub.c b/components/libc_stub/newlib_stub.c
+index 30f29458a..ba8511e79 100644
+--- a/components/libc_stub/newlib_stub.c
++++ b/components/libc_stub/newlib_stub.c
+@@ -447,8 +447,13 @@ struct _reent *__getreent(void)
+ #endif
+ 
+ ret_impure_ptr:
++#if (__NEWLIB__ == 4 && __NEWLIB_MINOR__ >= 3) || (__NEWLIB__ > 4)
++    /* newlib >= 4.3 removed __sdidinit/__sinit; _REENT_INIT(_PTR) fully
++     * initializes stdio, so the stdio bootstrap below is obsolete. */
++#else
+     if (_impure_ptr->__sdidinit == 0) {
+         __sinit(_impure_ptr);
+     }
++#endif
+     return _impure_ptr;
+ }
+diff --git a/hardware/board/haaseduk1/drivers/sensor/drv_temp_humi_sensylink_cht8305.c b/hardware/board/haaseduk1/drivers/sensor/drv_temp_humi_sensylink_cht8305.c
+index a4d9d05b0..34a10e0c9 100644
+--- a/hardware/board/haaseduk1/drivers/sensor/drv_temp_humi_sensylink_cht8305.c
++++ b/hardware/board/haaseduk1/drivers/sensor/drv_temp_humi_sensylink_cht8305.c
+@@ -53,7 +53,7 @@ void cht8305_getTempHumidity(float *humidity, float *temperature)
+         LOGD("SENDOR", "temperature: %2f\n", *temperature);
+     } else {
+         LOGE("SENDOR", "Error on temp\n");
+-        return 1;
++        return;
+     }
+ 
+     cht8305_humi = (buf[2] << 8) + buf[3];
+@@ -63,7 +63,7 @@ void cht8305_getTempHumidity(float *humidity, float *temperature)
+         LOGD("SENDOR", "humidity: %f\n", *humidity);
+     } else {
+         LOGE("SENDOR", "Error on humidity\n");
+-        return 1;
++        return;
+     }
+ }
+ 

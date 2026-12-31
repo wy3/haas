@@ -1,0 +1,235 @@
+diff --git a/components/amp/engine/quickjs_engine/addons/wireless/bt_host/module_bt_host.c b/components/amp/engine/quickjs_engine/addons/wireless/bt_host/module_bt_host.c
+index 6ab6d7826..1b3d906bb 100644
+--- a/components/amp/engine/quickjs_engine/addons/wireless/bt_host/module_bt_host.c
++++ b/components/amp/engine/quickjs_engine/addons/wireless/bt_host/module_bt_host.c
+@@ -12,10 +12,13 @@
+ #include "amp_task.h"
+ #include "aiot_state_api.h"
+ #include "bt_host_adapter.h"
++#include "aos/ble.h"
+ #include "cJSON.h"
++#include "yoc/hids.h"
+ #include "quickjs.h"
+ #include "quickjs_addon_common.h"
+ #include "quickjs-libc.h"
++#include "aos/kv.h"
+ 
+ #define MOD_STR "BT_HOST"
+ 
+@@ -38,6 +41,9 @@ typedef struct {
+     int32_t connect;
+ }conn_js_cb_param;
+ 
++/** 当前（最近一次）连接句柄；断开后仍保留值，仅用于 security() 请求加密 */
++static int32_t g_current_conn_handle = -1;
++
+ #define GATTS_MAX_DATA_LEN  128
+ typedef struct {
+     int32_t len;
+@@ -380,6 +386,9 @@ void native_bt_host_conn_handle(int32_t conn_handle, int32_t connect)
+     JSContext *ctx = js_get_context();
+     conn_js_cb_param *cb_param;
+ 
++    /* 记录最新连接句柄，供 security() 在任意时刻发起加密请求 */
++    g_current_conn_handle = connect ? conn_handle : -1;
++
+     if (info->conn_js_cb_ref) {
+         conn_js_cb_param *cb_param;
+         cb_param = aos_malloc(sizeof(conn_js_cb_param));
+@@ -505,6 +514,183 @@ static JSClassDef js_bt_host_class = {
+     "BT_HOST",
+ };
+ 
++/* ------------------------------------------------------------------ *
++ * HOGP / HID service native helpers
++ * ------------------------------------------------------------------ */
++
++static hids_handle_t g_hid_handle = NULL;
++static uint8_t *g_hid_report_map = NULL;
++static uint16_t g_hid_report_map_len = 0;
++
++/**
++ * 解析 JS 传进来的字节数组（Uint8Array 或普通数组），输出到 out 缓冲区
++ *
++ * @param ctx QuickJS 上下文
++ * @param obj JS 数组对象
++ * @param out 输出缓冲区
++ * @param cap 缓冲区容量
++ * @returns 实际写入字节数，失败返回 -1
++ */
++static int js_array_to_bytes(JSContext *ctx, JSValueConst obj, uint8_t *out, int cap)
++{
++    int len = 0;
++    int i = 0;
++    JSValue jv = JS_GetPropertyStr(ctx, obj, "length");
++
++    if (JS_IsException(jv) || JS_ToInt32(ctx, &len, jv) != 0) {
++        JS_FreeValue(ctx, jv);
++        return -1;
++    }
++    JS_FreeValue(ctx, jv);
++
++    if (len < 0 || len > cap) {
++        return -1;
++    }
++    for (i = 0; i < len; i++) {
++        int v = 0;
++        JSValue item = JS_GetPropertyUint32(ctx, obj, i);
++        if (JS_ToInt32(ctx, &v, item) != 0) {
++            JS_FreeValue(ctx, item);
++            return -1;
++        }
++        JS_FreeValue(ctx, item);
++        out[i] = (uint8_t)v;
++    }
++    return len;
++}
++
++static JSValue native_bt_host_hid_init(JSContext *ctx, JSValueConst this_val,
++                       int argc, JSValueConst *argv)
++{
++    if (g_hid_handle != NULL) {
++        return JS_NewInt32(ctx, 0);
++    }
++
++    g_hid_handle = hids_init(HIDS_REPORT_PROTOCOL_MODE);
++    if (g_hid_handle == NULL) {
++        amp_error(MOD_STR, "hids_init failed");
++        return JS_NewInt32(ctx, -1);
++    }
++    amp_debug(MOD_STR, "hids_init ok, handle=%p", g_hid_handle);
++    return JS_NewInt32(ctx, 0);
++}
++
++static JSValue native_bt_host_hid_set_report_map(JSContext *ctx, JSValueConst this_val,
++                       int argc, JSValueConst *argv)
++{
++    uint8_t *buf = NULL;
++    int len = 0;
++
++    if (argc < 1) {
++        return JS_NewInt32(ctx, -1);
++    }
++
++    buf = (uint8_t *)aos_malloc(512);
++    if (!buf) {
++        return JS_NewInt32(ctx, -1);
++    }
++    len = js_array_to_bytes(ctx, argv[0], buf, 512);
++    if (len <= 0) {
++        aos_free(buf);
++        return JS_NewInt32(ctx, -1);
++    }
++
++    if (g_hid_report_map) {
++        aos_free(g_hid_report_map);
++    }
++    g_hid_report_map = buf;
++    g_hid_report_map_len = (uint16_t)len;
++
++    set_data_map(g_hid_report_map, g_hid_report_map_len, REPORT_MAP);
++    amp_debug(MOD_STR, "hid_set_report_map len=%d", len);
++    return JS_NewInt32(ctx, 0);
++}
++
++static JSValue native_bt_host_hid_send_key(JSContext *ctx, JSValueConst this_val,
++                       int argc, JSValueConst *argv)
++{
++    uint8_t buf[16] = {0};
++    int len = 0;
++
++    if (g_hid_handle == NULL) {
++        amp_error(MOD_STR, "hid_send_key: hid_init not called");
++        return JS_NewInt32(ctx, -1);
++    }
++    if (argc < 1) {
++        return JS_NewInt32(ctx, -1);
++    }
++    len = js_array_to_bytes(ctx, argv[0], buf, sizeof(buf));
++    if (len <= 0) {
++        return JS_NewInt32(ctx, -1);
++    }
++    hids_key_send(g_hid_handle, buf, (uint16_t)len);
++    return JS_NewInt32(ctx, 0);
++}
++
++static JSValue native_bt_host_hid_notify_send(JSContext *ctx, JSValueConst this_val,
++                       int argc, JSValueConst *argv)
++{
++    uint8_t buf[16] = {0};
++    int len = 0;
++
++    if (g_hid_handle == NULL) {
++        amp_error(MOD_STR, "hid_notify_send: hid_init not called");
++        return JS_NewInt32(ctx, -1);
++    }
++    if (argc < 1) {
++        return JS_NewInt32(ctx, -1);
++    }
++    len = js_array_to_bytes(ctx, argv[0], buf, sizeof(buf));
++    if (len <= 0) {
++        return JS_NewInt32(ctx, -1);
++    }
++    hids_notify_send(g_hid_handle, buf, (uint16_t)len);
++    return JS_NewInt32(ctx, 0);
++}
++
++static JSValue native_bt_host_kv_del(JSContext *ctx, JSValueConst this_val,
++                       int argc, JSValueConst *argv)
++{
++    const char *key;
++    int ret;
++
++    if (argc < 1) {
++        return JS_NewInt32(ctx, -1);
++    }
++    key = JS_ToCString(ctx, argv[0]);
++    if (key == NULL) {
++        return JS_NewInt32(ctx, -1);
++    }
++    ret = aos_kv_del(key);
++    amp_debug(MOD_STR, "kv_del %s ret=%d", key, ret);
++    JS_FreeCString(ctx, key);
++    return JS_NewInt32(ctx, ret);
++}
++
++/**
++ * 对当前连接主动发起安全请求（SMP Security Request / 加密要求）
++ * @param level 安全等级：2 = 加密（L2），3 = 认证加密（L3）
++ * 映射到 ble_stack_security → bt_conn_set_security → bt_smp_start_security
++ */
++static JSValue native_bt_host_security(JSContext *ctx, JSValueConst this_val,
++                       int argc, JSValueConst *argv)
++{
++    int32_t level = 0;
++    int ret;
++
++    if (argc < 1) {
++        return JS_NewInt32(ctx, -1);
++    }
++    JS_ToInt32(ctx, &level, argv[0]);
++    if (g_current_conn_handle < 0) {
++        amp_warn(MOD_STR, "security: no active conn handle");
++        return JS_NewInt32(ctx, -1);
++    }
++    ret = ble_stack_security((int16_t)g_current_conn_handle, (security_en)level);
++    amp_debug(MOD_STR, "security handle=%d level=%d ret=%d", g_current_conn_handle, level, ret);
++    return JS_NewInt32(ctx, ret);
++}
++
+ static const JSCFunctionListEntry js_bt_host_funcs[] = {
+     JS_CFUNC_DEF("init", 1, native_bt_host_init ),
+     JS_CFUNC_DEF("start_adv", 2, native_bt_host_start_adv ),
+@@ -513,6 +699,12 @@ static const JSCFunctionListEntry js_bt_host_funcs[] = {
+     JS_CFUNC_DEF("stop_scan", 0, native_bt_host_stop_scan),
+     JS_CFUNC_DEF("add_service", 2, native_bt_host_add_service),
+     JS_CFUNC_DEF("update_chars", 1, native_bt_host_update_chars),
++    JS_CFUNC_DEF("hid_init", 0, native_bt_host_hid_init),
++    JS_CFUNC_DEF("hid_set_report_map", 1, native_bt_host_hid_set_report_map),
++    JS_CFUNC_DEF("hid_send_key", 1, native_bt_host_hid_send_key),
++    JS_CFUNC_DEF("hid_notify_send", 1, native_bt_host_hid_notify_send),
++    JS_CFUNC_DEF("kv_del", 1, native_bt_host_kv_del),
++    JS_CFUNC_DEF("security", 1, native_bt_host_security),
+ };
+ 
+ static int js_bt_host_init(JSContext *ctx, JSModuleDef *m)

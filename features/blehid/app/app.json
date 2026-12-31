@@ -1,0 +1,20 @@
+{
+    "version": "1.0.0",
+    "io": {
+        "KEY1": {
+            "type": "GPIO",
+            "port": 23,
+            "dir": "irq",
+            "pull": "pullup",
+            "intMode": "falling"
+        },
+        "L1": {
+            "type": "GPIO",
+            "port": 36,
+            "dir": "output",
+            "pull": "pulldown"
+        }
+    },
+    "debugLevel": "DEBUG",
+    "repl": "enable"
+}

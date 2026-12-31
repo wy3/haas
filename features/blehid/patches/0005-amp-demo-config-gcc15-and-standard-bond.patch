@@ -1,0 +1,84 @@
+diff --git a/solutions/amp_demo/package.yaml b/solutions/amp_demo/package.yaml
+index 842891ef6..3bf4fd856 100644
+--- a/solutions/amp_demo/package.yaml
++++ b/solutions/amp_demo/package.yaml
+@@ -9,6 +9,8 @@ type: solution                                      # <必选项> 组件类型
+ solution:
+   cpu_id: cpu0
+   board_name: haaseduk1
++  toolchain_prefix: arm-none-eabi
++  toolchain_path: "D:/arm-none-eabi-tc"
+ 
+ ## 第二部分：依赖信息
+ #           指定该组件依赖的组件及版本，版本支持条件比较，支持：>=v1.0, >v1.0, ==v1.0, <=v1.0, <v1.0, v1.0
+@@ -17,10 +19,12 @@ solution:
+ #   - minilibc: v7.2.0
+ #   - aos: >=v7.2.0
+ depends:
++  - haaseduk1: master
+   - cli: master
+   - osal_aos: master
+   - amp: master
+   - debug: master
++  - wifi: master
+ 
+ # supported_boards 中记录当前组件能支持的所有板子
+ supported_boards:
+@@ -104,6 +108,9 @@ supported_boards:
+ 
+ # source_file:                             # <可选项> 指定参与编译的源代码文件，支持通配符，采用相对路径
+ #   - src/*.c                              # 例：组件 src 目录下所有的扩展名为 c 的源代码文件
++build_config:
++  cflag: -include aos_compat.h -Wno-implicit-function-declaration -Wno-implicit-int -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=return-mismatch -Wno-error=incompatible-pointer-types -Wno-error=implicit-function-declaration -Wno-error=implicit-int
++
+ source_file:
+   - "maintask.c"
+   - "amp_entry.c"
+@@ -111,7 +118,12 @@ source_file:
+ ## 第五部分：配置信息
+ def_config:                              # 组件的可配置项
+     CLI_IOBOX_ENABLE : 1
+-    AMP_ADVANCED_ADDON_OTA: 1
++    CONFIG_BT_ECC: 1
++    CONFIG_BT_SMP_ENFORCE_MITM: 0
++    CONFIG_BT_SMP_ALLOW_UNAUTH_OVERWRITE: 1
++    CONFIG_BT_KEYS_OVERWRITE_OLDEST: 1
++    CONFIG_BT_MAX_PAIRED: 3
++    AMP_ADVANCED_ADDON_OTA: 0
+     AMP_CORE_ADDON_BUILDIN: 1
+     AMP_CORE_ADDON_CHECKSUM: 1
+     AMP_CORE_ADDON_SYSTEM: 1
+@@ -137,14 +149,14 @@ def_config:                              # 组件的可配置项
+     AMP_HW_ADDON_WDG: 1
+     AMP_NET_ADDON_UDP: 0
+     AMP_NET_ADDON_TCP: 1
+-    AMP_NET_ADDON_MQTT: 1
+-    AMP_NET_ADDON_HTTP: 1
+-    AMP_NET_ADDON_NETMGR: 1
++    AMP_NET_ADDON_MQTT: 0
++    AMP_NET_ADDON_HTTP: 0
++    AMP_NET_ADDON_NETMGR: 0
+     AMP_NET_ADDON_WIFI: 0
+     AMP_NET_ADDON_CELLULAR: 0
+-    AMP_ADVANCED_ADDON_AIOT_DEVICE: 1
+-    AMP_ADVANCED_ADDON_AIOT_GATEWAY: 1
+-    AMP_ADVANCED_ADDON_AUDIOPLAYER: 1
++    AMP_ADVANCED_ADDON_AIOT_DEVICE: 0
++    AMP_ADVANCED_ADDON_AIOT_GATEWAY: 0
++    AMP_ADVANCED_ADDON_AUDIOPLAYER: 0
+     AMP_ADVANCED_ADDON_TTS: 0
+     AMP_ADVANCED_ADDON_LOCATION: 0
+     AMP_ADVANCED_ADDON_KEYPAD: 0
+@@ -152,9 +164,9 @@ def_config:                              # 组件的可配置项
+     AMP_WIRELESS_ADDON_BT_HOST: 1
+     AMP_UTILS_ADDON_CHECKSUM: 0
+     AMP_ADVANCED_ADDON_UI: 0
+-    AMP_ADVANCED_ADDON_BLECFGNET: 1
+-    AMP_ADVANCED_ADDON_OSS: 1
+-    CONFIG_A7_DSP_ENABLE: 1
++    AMP_ADVANCED_ADDON_BLECFGNET: 0
++    AMP_ADVANCED_ADDON_OSS: 0
++    CONFIG_A7_DSP_ENABLE: 0
+     SYSINFO_PARTNER: AliOS Things Team
+     SYSINFO_APP_NET: MQTT/ HTTPS
+     SYSINFO_PROJECT: HaaS Inside
