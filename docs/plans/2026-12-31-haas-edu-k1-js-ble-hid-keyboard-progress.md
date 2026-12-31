@@ -24,7 +24,18 @@
   4. 顶层 `.gitignore`、`README.md` 就绪。
   5. `git init` → remote `origin=https://github.com/wy3/haas.git`（用户创建的公开仓库）→ 分支按用户要求命名 `master` → 首个提交 `50eda07`（27 文件，3754 行，补丁扫描无敏感信息）→ `git push -u origin master` 成功。
 - **结论**：项目仓库已推送 https://github.com/wy3/haas （master），自研内容全部版本化。
-- **下一步**：`haas-js` remote 改 fork 模式（origin=wy3/AliOS-Things、upstream=alibaba）+ `feature/blehid` 分支提交推送（推送前再确认）；烧录验证标准 bond 策略。
+- **下一步**：烧录验证标准 bond 策略。
+
+### 15:38 fork 分支推送完成
+- **阶段**：已完成（SDK 归属）
+- **做了什么**：
+  1. `haas-js` remote 改 fork 模式：`origin=https://github.com/wy3/AliOS-Things.git`（可推送）、`upstream=https://github.com/alibaba/AliOS-Things.git`（只读）。
+  2. 排除项确认：`components/uvoice/.../pvmp3/source/`（编译时自动拉取的第三方，自带 .git）、`.aos` 工作区标记不入库；顺带 `git rm --cached config.h.bak`（上游误提交的备份文件）。
+  3. 创建 `feature/blehid` 分支（基于 `a99f2070`），提交 `f1d6e0f21`：14 文件（10 个修改 + jsamp app.js/app.json + macro_defines.h + 删除 config.h.bak），含完整中文提交说明。
+  4. `git push -u origin feature/blehid` 成功。
+- **结论**：SDK 改动权威归属已落地：fork 分支 https://github.com/wy3/AliOS-Things/tree/feature/blehid ；与顶层仓库补丁快照一致（BASELINE.md 记录）。
+- **下一步**：烧录验证标准 bond 策略（新固件 + 新 littlefs 已就绪）。
+
 
 
 
