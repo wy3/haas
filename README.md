@@ -37,7 +37,7 @@ F:\work-data\haas\
 ## 构建 / 烧录
 
 - 编译：`haas-js/solutions/amp_demo` 下 `scons --board=haaseduk1`（工具链 `D:\arm-none-eabi-tc`）
-- 烧录：COM4 @ 1500000，重启窗口发 `w` 进 2ndboot CLI；分区与地址见 `features/blehid/patches/BASELINE.md`
+- 烧录：COM4 @ 1500000，重启窗口发 `w` 进 2ndboot CLI；**详细流程、分区地址、输入坑与验证步骤见 [docs/plans/2026-12-31-haas-flashing-guide.md](./docs/plans/2026-12-31-haas-flashing-guide.md)**
 - 环境细节与已知坑：[HaaS1000-烧录环境清单.md](./HaaS1000-烧录环境清单.md)
 
 ## 注意事项
